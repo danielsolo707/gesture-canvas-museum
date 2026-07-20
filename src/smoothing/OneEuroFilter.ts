@@ -53,9 +53,14 @@ export class OneEuroFilter {
     timestamp: number,
   ): number {
     const state = this.getState(handId, landmarkIndex, axis);
-    const delta = state.initialized
-      ? Math.max(timestamp - state.prevTimestamp, 0.001)
-      : 16.67;
+    if (!state.initialized) {
+      state.prevValue = value;
+      state.prevTimestamp = timestamp;
+      state.initialized = true;
+      return value;
+    }
+
+    const delta = Math.max(timestamp - state.prevTimestamp, 0.001);
 
     const speed = this.estimateSpeed(state, delta);
     const adaptiveBeta = this.config.beta * (1 + speed * 0.3);

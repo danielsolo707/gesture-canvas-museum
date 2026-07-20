@@ -1,5 +1,10 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+const fromSrc = (directory = '') => path.resolve(projectRoot, 'src', directory);
 
 export default defineConfig({
   plugins: [react()],
@@ -9,18 +14,18 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': '/src',
-      '@core': '/src/core',
-      '@tracking': '/src/tracking',
-      '@gestures': '/src/gestures',
-      '@drawing': '/src/drawing',
-      '@rendering': '/src/rendering',
-      '@features': '/src/features',
-      '@store': '/src/store',
-      '@hooks': '/src/hooks',
-      '@ui': '/src/ui',
-      '@utils': '/src/utils',
-      '@smoothing': '/src/smoothing',
+      '@': fromSrc(),
+      '@core': fromSrc('core'),
+      '@tracking': fromSrc('tracking'),
+      '@gestures': fromSrc('gestures'),
+      '@drawing': fromSrc('drawing'),
+      '@rendering': fromSrc('rendering'),
+      '@features': fromSrc('features'),
+      '@store': fromSrc('store'),
+      '@hooks': fromSrc('hooks'),
+      '@ui': fromSrc('ui'),
+      '@utils': fromSrc('utils'),
+      '@smoothing': fromSrc('smoothing'),
     },
   },
 });

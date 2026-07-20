@@ -27,7 +27,6 @@ export function TemporalDebugPanel() {
   const handIntegrity = useStore((s) => s.handIntegrity);
   const edgeProximity = useStore((s) => s.edgeProximity);
   const gestureFrozen = useStore((s) => s.gestureFrozen);
-  const freezeActive = useStore((s) => s.freezeActive);
   const freezeReason = useStore((s) => s.freezeReason);
   const freezeDurationMs = useStore((s) => s.freezeDurationMs);
   const freezeGraceActive = useStore((s) => s.freezeGraceActive);

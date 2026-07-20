@@ -4,29 +4,20 @@ const LANDMARKS_PER_HAND = 21;
 const FLOATS_PER_LANDMARK = 3;
 const FLOATS_PER_HAND = LANDMARKS_PER_HAND * FLOATS_PER_LANDMARK;
 
-let landmarker: any = null;
+interface WorkerLandmarkerResult {
+  landmarks?: Array<Array<{ x: number; y: number; z: number }>>;
+  handedness?: Array<Array<{ displayName?: string; score?: number }>>;
+}
+
+interface WorkerLandmarker {
+  detectForVideo(source: OffscreenCanvas, timestamp: number): WorkerLandmarkerResult;
+}
+
+let landmarker: WorkerLandmarker | null = null;
 let canvas: OffscreenCanvas | null = null;
 let ctx: OffscreenCanvasRenderingContext2D | null = null;
 let initialized = false;
 let initPromise: Promise<void> | null = null;
-
-const landmarkPool: Float32Array[] = [];
-const POOL_SIZE = 4;
-function acquireFloatArray(len: number): Float32Array {
-  for (let i = 0; i < landmarkPool.length; i++) {
-    if (landmarkPool[i] && landmarkPool[i].length === len) {
-      const buf = landmarkPool[i];
-      landmarkPool[i] = null as any;
-      return buf;
-    }
-  }
-  return new Float32Array(len);
-}
-function releaseFloatArray(arr: Float32Array): void {
-  if (landmarkPool.length < POOL_SIZE) {
-    landmarkPool.push(arr);
-  }
-}
 
 async function initLandmarker(): Promise<void> {
   if (initialized) return;
@@ -46,7 +37,7 @@ async function initLandmarker(): Promise<void> {
       numHands: INFERENCE.MAX_HANDS,
       minHandDetectionConfidence: INFERENCE.MIN_HAND_DETECTION_CONFIDENCE,
       minTrackingConfidence: INFERENCE.MIN_TRACKING_CONFIDENCE,
-    });
+    }) as WorkerLandmarker;
 
     initialized = true;
   })();
@@ -63,8 +54,6 @@ function ensureCanvas(width: number, height: number): void {
 
 function packLandmarksToBinary(
   landmarks: Array<Array<{ x: number; y: number; z: number }>>,
-  handedness: Array<Array<{ displayName?: string; score?: number }>>,
-  timestamp: number,
 ): ArrayBuffer {
   const numHands = Math.min(landmarks.length, INFERENCE.MAX_HANDS);
   const headerSize = 4;
@@ -109,24 +98,25 @@ self.onmessage = async (e: MessageEvent) => {
 
   if (type !== 'detect' || !initialized) return;
 
-  const { bitmap, timestamp, width, height } = e.data;
+  const { bitmap, timestamp, width, height } = e.data as {
+    bitmap: ImageBitmap;
+    timestamp: number;
+    width: number;
+    height: number;
+  };
 
   try {
+    if (!landmarker) throw new Error('Hand landmarker is not initialized');
     ensureCanvas(width, height);
     ctx!.clearRect(0, 0, width, height);
     ctx!.drawImage(bitmap, 0, 0);
-    bitmap.close();
 
-    const result = landmarker.detectForVideo(canvas as any, timestamp);
+    const result = landmarker.detectForVideo(canvas!, timestamp);
 
     const landmarks = result.landmarks ?? [];
     const handedness = result.handedness ?? [];
 
-    const buf = packLandmarksToBinary(
-      landmarks,
-      handedness.map((h: any) => [{ displayName: h[0]?.displayName, score: h[0]?.score }]),
-      timestamp,
-    );
+    const buf = packLandmarksToBinary(landmarks);
 
     const numHands = Math.min(landmarks.length, INFERENCE.MAX_HANDS);
     const handednessInfo: Array<{ displayName?: string; score?: number }> = [];
@@ -143,5 +133,7 @@ self.onmessage = async (e: MessageEvent) => {
     );
   } catch (err) {
     self.postMessage({ type: 'error', error: String(err) });
+  } finally {
+    bitmap.close();
   }
 };

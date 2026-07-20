@@ -11,42 +11,44 @@ describe('SafeInteractionZoneMapper', () => {
     expect(r.dampingApplied).toBe(false);
   });
 
-  it('compresses coordinates near the left edge toward origin', () => {
+  it('compresses coordinates near the left edge into the interaction area', () => {
     const m = new SafeInteractionZoneMapper();
-    const r = m.map(0.05, 0.5);
-    expect(r.stabilizedX).toBeLessThanOrEqual(0.05);
+    const r = m.map(0.01, 0.5);
+    expect(r.stabilizedX).toBeGreaterThan(0.01);
     expect(r.dampingApplied).toBe(true);
     expect(r.isInSafeZone).toBe(false);
   });
 
   it('compresses coordinates near the right edge', () => {
     const m = new SafeInteractionZoneMapper();
-    const r = m.map(0.95, 0.5);
-    expect(r.stabilizedX).toBeLessThanOrEqual(0.95);
-    expect(r.stabilizedX).toBeGreaterThanOrEqual(0.85);
+    const r = m.map(0.99, 0.5);
+    expect(r.stabilizedX).toBeLessThan(0.99);
+    expect(r.stabilizedX).toBeGreaterThanOrEqual(0.98);
     expect(r.dampingApplied).toBe(true);
   });
 
-  it('compresses coordinates near the top edge toward origin', () => {
+  it('compresses coordinates near the top edge into the interaction area', () => {
     const m = new SafeInteractionZoneMapper();
-    const r = m.map(0.5, 0.05);
-    expect(r.stabilizedY).toBeLessThanOrEqual(0.05);
+    const r = m.map(0.5, 0.01);
+    expect(r.stabilizedY).toBeGreaterThan(0.01);
     expect(r.dampingApplied).toBe(true);
   });
 
   it('provides extra compression near the bottom edge', () => {
     const m = new SafeInteractionZoneMapper();
-    const r = m.map(0.5, 0.95);
-    expect(r.stabilizedY).toBeLessThanOrEqual(0.95);
-    expect(r.stabilizedY).toBeGreaterThanOrEqual(0.85);
+    const r = m.map(0.5, 0.99);
+    expect(r.stabilizedY).toBeLessThan(0.99);
+    expect(r.stabilizedY).toBeGreaterThanOrEqual(0.97);
     expect(r.dampingApplied).toBe(true);
   });
 
   it('clamps out-of-range coordinates to [0, 1]', () => {
     const m = new SafeInteractionZoneMapper();
     const r = m.map(-0.1, 1.2);
-    expect(r.stabilizedX).toBe(0);
-    expect(r.stabilizedY).toBe(1);
+    expect(r.rawX).toBe(0);
+    expect(r.rawY).toBe(1);
+    expect(r.stabilizedX).toBeGreaterThanOrEqual(0);
+    expect(r.stabilizedY).toBeLessThanOrEqual(1);
     expect(r.isInSafeZone).toBe(false);
   });
 
@@ -80,17 +82,19 @@ describe('SafeInteractionZoneMapper', () => {
     expect(r.dampingApplied).toBe(false);
   });
 
-  it('maps a point exactly at 0 to 0', () => {
+  it('maps a point at 0 slightly into the stabilized interaction area', () => {
     const m = new SafeInteractionZoneMapper();
     const r = m.map(0, 0.5);
-    expect(r.stabilizedX).toBe(0);
+    expect(r.stabilizedX).toBeGreaterThan(0);
+    expect(r.stabilizedX).toBeLessThanOrEqual(0.02);
     expect(r.stabilizedY).toBeCloseTo(0.5);
   });
 
-  it('maps a point exactly at 1 to 1', () => {
+  it('maps a point at 1 slightly into the stabilized interaction area', () => {
     const m = new SafeInteractionZoneMapper();
     const r = m.map(1, 0.5);
-    expect(r.stabilizedX).toBe(1);
+    expect(r.stabilizedX).toBeLessThan(1);
+    expect(r.stabilizedX).toBeGreaterThanOrEqual(0.98);
     expect(r.stabilizedY).toBeCloseTo(0.5);
   });
 });

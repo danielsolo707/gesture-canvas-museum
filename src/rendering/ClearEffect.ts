@@ -43,7 +43,7 @@ export class ClearEffect {
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
-    (geo as any).userData = { velocities };
+    geo.userData.velocities = velocities;
 
     const mat = new THREE.PointsMaterial({
       size: 0.015,
@@ -68,7 +68,7 @@ export class ClearEffect {
 
     const pos = this.particles.geometry.attributes.position;
     const posArr = pos.array as Float32Array;
-    const velocities = (this.particles.geometry as any).userData?.velocities;
+    const velocities = this.particles.geometry.userData.velocities as Float32Array | undefined;
 
     if (velocities) {
       for (let i = 0; i < posArr.length / 3; i++) {

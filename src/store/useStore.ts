@@ -216,7 +216,11 @@ export const useStore = create<AppStore>()((set, get) => ({
   isErasing: false,
   addStroke: (stroke) =>
     set((s) => ({ strokes: [...s.strokes, stroke], strokeCount: s.strokeCount + 1 })),
-  removeStroke: (id) => set((s) => ({ strokes: s.strokes.filter((st) => st.id !== id) })),
+  removeStroke: (id) =>
+    set((s) => {
+      const strokes = s.strokes.filter((stroke) => stroke.id !== id);
+      return { strokes, strokeCount: strokes.length };
+    }),
   clearAllStrokes: () => set({ strokes: [], strokeCount: 0 }),
   setIsDrawing: (isDrawing) => set({ isDrawing }),
   setIsErasing: (isErasing) => set({ isErasing }),

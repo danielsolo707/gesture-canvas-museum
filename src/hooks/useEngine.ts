@@ -10,6 +10,7 @@ export function useEngine() {
   const kioskRef = useRef<KioskMode | null>(null);
   const lastHandUpdateRef = useRef<number>(0);
   const staleIntervalRef = useRef<number | null>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
 
   const initialize = useCallback(async (canvas: HTMLCanvasElement) => {
     if (engineRef.current) return;
@@ -19,6 +20,7 @@ export function useEngine() {
     const config: EngineConfig = { canvas, mode: 'camera' };
     const engine = new Engine(config);
     engineRef.current = engine;
+    let cleanedUp = false;
 
     const unsubState = globalEventBus.on('engine_state', (state: EngineState) => {
       useStore.getState().setEngineState(state);
@@ -85,9 +87,9 @@ export function useEngine() {
       engineRef.current?.getStrokeEngine().clearAll();
     });
 
-    await engine.start();
-
-    return () => {
+    const cleanup = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
       unsubState();
       unsubStroke();
       unsubStrokeErased();
@@ -99,8 +101,16 @@ export function useEngine() {
         staleIntervalRef.current = null;
       }
       kiosk.disable();
-      kioskRef.current = null;
+      if (kioskRef.current === kiosk) kioskRef.current = null;
+      if (engineRef.current === engine) engineRef.current = null;
+      void engine.destroy();
     };
+    cleanupRef.current = cleanup;
+
+    await engine.start();
+
+    if (cleanedUp) void engine.destroy();
+    return cleanup;
   }, []);
 
   const getEngine = useCallback((): Engine | null => {
@@ -109,8 +119,8 @@ export function useEngine() {
 
   useEffect(() => {
     return () => {
-      engineRef.current?.destroy();
-      engineRef.current = null;
+      cleanupRef.current?.();
+      cleanupRef.current = null;
     };
   }, []);
 

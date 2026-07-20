@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RENDER } from '../core/constants';
 import { globalEventBus } from '../core/EventBus';
-import { StrokeData, GestureEvent } from '../core/types';
+import { StrokeData } from '../core/types';
 import { StrokeRenderer } from './StrokeRenderer';
 import { ClearEffect } from './ClearEffect';
 import { logger } from '../utils/logging';

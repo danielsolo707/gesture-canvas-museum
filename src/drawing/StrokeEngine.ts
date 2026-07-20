@@ -2,14 +2,9 @@ import { StrokePoint, StrokeData, Handedness } from '../core/types';
 import { DRAWING } from '../core/constants';
 import { Stroke } from './Stroke';
 import { DrawingBuffer, hexToRgb, BufferGeometryData } from './DrawingBuffer';
-import { randomId } from '../utils/math';
 import { globalEventBus } from '../core/EventBus';
 
 const SPATIAL_CELL_SIZE = 0.03;
-
-function cellKey(x: number, y: number): string {
-  return `${Math.floor(x / SPATIAL_CELL_SIZE)}:${Math.floor(y / SPATIAL_CELL_SIZE)}`;
-}
 
 class EraserIndex {
   private grid = new Map<string, Set<string>>();
@@ -64,7 +59,6 @@ export class StrokeEngine {
   private activeHands: Map<string, Stroke> = new Map();
   private buffer: DrawingBuffer;
   private eraserIndex = new EraserIndex();
-  private _strokeCount = 0;
 
   constructor() {
     this.buffer = new DrawingBuffer();
@@ -117,12 +111,8 @@ export class StrokeEngine {
     const data = active.toData();
     this.completedStrokes.push(data);
     this.eraserIndex.insert(data.id, data.points);
-    this._strokeCount++;
     this.strokes.delete(active.id);
-
-    if (this.undoStack.length >= DRAWING.UNDO_DEPTH) {
-      this.undoStack.shift();
-    }
+    this.undoStack.length = 0;
 
     return data;
   }
@@ -149,7 +139,7 @@ export class StrokeEngine {
     const data = stroke.toData();
     this.completedStrokes.push(data);
     this.eraserIndex.insert(data.id, data.points);
-    this._strokeCount++;
+    this.undoStack.length = 0;
     return data;
   }
 
@@ -195,8 +185,10 @@ export class StrokeEngine {
     const data = this.completedStrokes.pop();
     if (data) {
       this.undoStack.push(data);
+      if (this.undoStack.length > DRAWING.UNDO_DEPTH) {
+        this.undoStack.shift();
+      }
       this.eraserIndex.remove(data.id);
-      this._strokeCount--;
       globalEventBus.emit('stroke_erased', { strokeId: data.id });
       globalEventBus.emit('undo');
     }
@@ -208,7 +200,6 @@ export class StrokeEngine {
     if (data) {
       this.completedStrokes.push(data);
       this.eraserIndex.insert(data.id, data.points);
-      this._strokeCount++;
       globalEventBus.emit('stroke_added', data);
     }
     return data ?? null;
@@ -220,7 +211,6 @@ export class StrokeEngine {
     this.strokes.clear();
     this.activeHands.clear();
     this.eraserIndex.clear();
-    this._strokeCount = 0;
     this.buffer.clear();
     globalEventBus.emit('clear_canvas');
   }
@@ -234,7 +224,7 @@ export class StrokeEngine {
   }
 
   getStrokeCount(): number {
-    return this._strokeCount;
+    return this.completedStrokes.length;
   }
 
   rebuildBuffer(): BufferGeometryData | null {

@@ -1,4 +1,4 @@
-import { NUM_LANDMARKS, LANDMARKS_FLOAT_SIZE, Handedness } from '../core/types';
+import { LANDMARKS_FLOAT_SIZE, Handedness } from '../core/types';
 import { EXTRAPOLATION } from '../core/constants';
 
 interface PoseFrame {

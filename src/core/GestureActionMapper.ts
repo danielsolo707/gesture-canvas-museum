@@ -1,4 +1,4 @@
-import { Action, ActionType, GestureEvent, Handedness } from './types';
+import { Action, ActionType, GestureEvent } from './types';
 
 const DEFAULT_MAP: Record<string, ActionType> = {
   drawing: 'DRAW',

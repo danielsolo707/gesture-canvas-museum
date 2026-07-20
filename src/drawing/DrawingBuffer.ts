@@ -1,5 +1,4 @@
 import { StrokePoint } from '../core/types';
-import { DRAWING } from '../core/constants';
 
 export interface BufferGeometryData {
   positions: Float32Array;

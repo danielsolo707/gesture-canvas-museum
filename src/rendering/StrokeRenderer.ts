@@ -275,10 +275,13 @@ export class StrokeRenderer {
 
   destroy(): void {
     this.clear();
+    for (const entry of this.geometryPool) {
+      entry.geometry.dispose();
+    }
+    this.geometryPool.length = 0;
     this.material.dispose();
     this.glowMaterial.dispose();
     this.scene.remove(this.strokeGroup);
     this.scene.remove(this.glowGroup);
-    this.geometryPool = [];
   }
 }

@@ -30,6 +30,12 @@ jobs:
 
       - run: npm ci
 
+      - run: npm run typecheck
+
+      - run: npm run test
+
+      - run: npm run lint
+
       - name: Download MediaPipe hand model
         run: |
           mkdir -p public/models

@@ -15,37 +15,43 @@ export interface EventMap {
 }
 
 type EventName = keyof EventMap & string;
+type StoredEventHandler = EventHandler<EventMap[EventName]>;
 
 export class EventBus {
-  private handlers = new Map<string, Set<EventHandler>>();
-  private onceHandlers = new Map<string, Set<EventHandler>>();
+  private handlers = new Map<EventName, Set<StoredEventHandler>>();
+  private onceHandlers = new Map<EventName, Set<StoredEventHandler>>();
 
   on<K extends EventName>(event: K, handler: EventHandler<EventMap[K]>): () => void {
     if (!this.handlers.has(event)) {
       this.handlers.set(event, new Set());
     }
-    this.handlers.get(event)!.add(handler as EventHandler);
-    return () => this.handlers.get(event)?.delete(handler as EventHandler);
+    const storedHandler = handler as StoredEventHandler;
+    this.handlers.get(event)!.add(storedHandler);
+    return () => this.handlers.get(event)?.delete(storedHandler);
   }
 
   once<K extends EventName>(event: K, handler: EventHandler<EventMap[K]>): void {
     if (!this.onceHandlers.has(event)) {
       this.onceHandlers.set(event, new Set());
     }
-    this.onceHandlers.get(event)!.add(handler as EventHandler);
+    this.onceHandlers.get(event)!.add(handler as StoredEventHandler);
   }
 
-  emit<K extends EventName>(event: K, data?: EventMap[K]): void {
+  emit<K extends EventName>(
+    event: K,
+    ...args: EventMap[K] extends void ? [] : [data: EventMap[K]]
+  ): void {
+    const data = args[0] as EventMap[EventName];
     const handlers = this.handlers.get(event);
     if (handlers) {
       for (const h of handlers) {
-        h(data as any);
+        h(data);
       }
     }
     const once = this.onceHandlers.get(event);
     if (once) {
       for (const h of once) {
-        h(data as any);
+        h(data);
       }
       this.onceHandlers.delete(event);
     }

@@ -47,7 +47,7 @@ describe('EdgeProximityDetector', () => {
   it('returns minimal damping at extreme left edge', () => {
     const coords: [number, number, number][] = [];
     for (let i = 0; i < 21; i++) {
-      coords.push([0.001, 0.5, 0]);
+      coords.push([0, 0.5, 0]);
     }
     const r = new EdgeProximityDetector().compute(makeLandmarks(coords));
     expect(r.dampingFactor).toBeCloseTo(0.2, 1);

@@ -69,7 +69,12 @@ export class HandTracker {
       this.initialized = true;
     })();
 
-    return this.initializing;
+    try {
+      await this.initializing;
+    } catch (error) {
+      this.initializing = null;
+      throw error;
+    }
   }
 
   private async initWorker(): Promise<void> {
@@ -124,10 +129,11 @@ export class HandTracker {
 
     if (e.data.type === 'pong') return;
 
-    if (e.data.type !== 'result' || !this.pendingWorkerResolve) return;
+    if (e.data.type !== 'result') return;
+    this.workerBusy = false;
+    if (!this.pendingWorkerResolve) return;
 
     const hands = this.processBinaryFrame(e.data.buf, e.data.handedness, e.data.timestamp);
-    this.workerBusy = false;
 
     this.prevHands = this.lastHands;
     this.prevHandsAt = this.lastHandsAt;
@@ -164,7 +170,7 @@ export class HandTracker {
       const source = this.getMirroredVideoFrame(video);
       const bitmap = await createImageBitmap(source);
 
-      return new Promise((resolve) => {
+      return await new Promise((resolve) => {
         this.pendingWorkerResolve = resolve;
         this.worker!.postMessage(
           {
@@ -179,6 +185,7 @@ export class HandTracker {
       });
     } catch (err) {
       this.workerBusy = false;
+      this.pendingWorkerResolve = null;
       logger.error('Worker detection send failed', err);
       return this.getExtrapolatedHands(now);
     }
@@ -446,6 +453,9 @@ export class HandTracker {
       this.worker = null;
     }
     this.workerReady = false;
+    this.workerBusy = false;
+    this.pendingWorkerResolve?.([]);
+    this.pendingWorkerResolve = null;
 
     this.initialized = false;
     this.initializing = null;

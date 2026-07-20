@@ -33,13 +33,13 @@ const fullIntegrity: HandIntegrity = {
 const noEdge: EdgeProximityInfo = {
   left: 0, right: 0, top: 0, bottom: 0,
   overall: 0, dampingFactor: 1,
-  nearestEdge: 'none' as const,
+  gestureSensitivity: 1, cursorDamping: 1,
+  perEdgeConfidence: { left: 1, right: 1, top: 1, bottom: 1 },
 };
 
 const noFreeze: GestureFreezeState = {
   frozen: false, lastStableGesture: 'idle', lastStableConfidence: 0,
-  freezeStartTime: 0, freezeDurationMs: 0, freezeCount: 0,
-  blendProgress: 1, unfreezeReason: '', freezeReason: '',
+  freezeDurationMs: 0, blendProgress: 1, freezeReason: '',
 };
 
 describe('GestureClassifier.edgeAwareHeuristicDetect', () => {
@@ -68,8 +68,8 @@ describe('GestureClassifier.edgeAwareHeuristicDetect', () => {
     expect(result).toBe('eraser');
   });
 
-  it('returns null when integrity score is below 0.4', () => {
-    const lowIntegrity: HandIntegrity = { ...fullIntegrity, score: 0.3 };
+  it('returns null when integrity score is below the partial-hand floor', () => {
+    const lowIntegrity: HandIntegrity = { ...fullIntegrity, score: 0.29 };
     const features = makeFeatures(0.5, 0.1, 0.1, 0.1, 0.1);
     const result = classifier.edgeAwareHeuristicDetect(features, 0, lowIntegrity, noEdge, noFreeze);
     expect(result).toBeNull();
@@ -89,7 +89,7 @@ describe('GestureClassifier.edgeAwareHeuristicDetect', () => {
   });
 
   it('edge damping raises thresholds: drawing not detected at borderline openness with low damping', () => {
-    const edgeDamped: EdgeProximityInfo = { ...noEdge, dampingFactor: 0.2, overall: 0.8, nearestEdge: 'left' };
+    const edgeDamped: EdgeProximityInfo = { ...noEdge, dampingFactor: 0.2, overall: 0.8 };
     const features = makeFeatures(0.4, 0.15, 0.15, 0.15, 0.15);
     const noDamping: EdgeProximityInfo = { ...noEdge, dampingFactor: 1, overall: 0 };
     const resultWithDamping = classifier.edgeAwareHeuristicDetect(features, 0, fullIntegrity, edgeDamped, noFreeze);

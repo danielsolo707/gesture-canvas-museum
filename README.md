@@ -14,7 +14,7 @@ Museum-grade interactive gesture drawing system. Visitors draw in the air using 
 - **Instant color palette** — move hand to left edge → palette opens → move up/down to select color instantly
 - **Closest-hand tracking** — only the hand nearest the camera is tracked; background visitors are ignored
 - **Handedness correction** — correctly identifies left vs right hand despite the mirrored camera feed
-- **Depth-of-field filtering** — hands too small (far away) are rejected (threshold: normalized scale < 0.07)
+- **Depth-of-field filtering** — hands too small (far away) are rejected (threshold: normalized scale < 0.03)
 - **Gesture persistence** — tracking interruptions up to 700ms (grace) keep the active gesture via velocity-based extrapolation with drift damping; hard reset after 2000ms absence
 - **Distance-based finger openness** — MCP-to-TIP distance normalized by wrist-to-middleMCP (more robust than angle-based)
 - **Three.js ribbon rendering** — colorful interpolated stroke ribbons with smooth curves
@@ -129,7 +129,7 @@ scripts/
 Webcam → mirror canvas → MediaPipe HandLandmarker (worker) → raw landmarks
   → LandmarkNormalizer (mirror correction + handedness flip)
   → OneEuroFilter (minCutoff=1.5, beta=0.08, dCutoff=1.2)
-  → depth-of-field filter (scale ≥ 0.07, closest hand only)
+  → depth-of-field filter (scale ≥ 0.03, closest hand only)
   → HandIntegrityValidator (palm integrity, wrist visibility, per-gesture scoring)
   → EdgeProximityDetector (per-edge confidence weights, damping factors)
   → OcclusionRecovery (velocity-based extrapolation with drift damping)

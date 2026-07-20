@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 import { Engine } from '../core/Engine';
 import { useEngine } from '../hooks/useEngine';
 
@@ -15,9 +15,14 @@ export function ThreeCanvas({ onEngineReady }: ThreeCanvasProps) {
     if (!canvas) return;
 
     let cleanup: (() => void) | undefined;
+    let disposed = false;
 
     const init = async () => {
       cleanup = await initialize(canvas);
+      if (disposed) {
+        cleanup?.();
+        return;
+      }
       const engine = getEngine();
       if (engine && onEngineReady) {
         onEngineReady(engine);
@@ -27,6 +32,7 @@ export function ThreeCanvas({ onEngineReady }: ThreeCanvasProps) {
     init();
 
     return () => {
+      disposed = true;
       cleanup?.();
     };
   }, [initialize, getEngine, onEngineReady]);

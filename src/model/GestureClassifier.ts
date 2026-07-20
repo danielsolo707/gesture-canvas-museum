@@ -1,4 +1,4 @@
-import { NormalizedHand, LandmarkNormalizer } from '../tracking/LandmarkNormalizer';
+import { LandmarkNormalizer } from '../tracking/LandmarkNormalizer';
 import { FeatureExtractor } from '../features/FeatureExtractor';
 import { HandFeatures } from '../features/types';
 import { OcclusionRecovery } from './OcclusionRecovery';
@@ -6,8 +6,6 @@ import { AdaptiveThresholds } from './AdaptiveThresholds';
 import { ConfidenceTracker } from '../tracking/ConfidenceTracker';
 import { Handedness, GestureType, GestureEvent, HandSnapshot, HandIntegrity, EdgeProximityInfo, GestureFreezeState } from '../core/types';
 import { OCCLUSION, ADAPTIVE, GESTURE, CONFIDENCE } from '../core/constants';
-import { globalEventBus } from '../core/EventBus';
-import { logger } from '../utils/logging';
 
 export interface GesturePipelineResult {
   events: GestureEvent[];
@@ -172,7 +170,7 @@ export class GestureClassifier {
       const finalGesture = selectedGesture;
       const finalConfidence = selectedConfidence;
 
-      const gestureChanged = sm.current !== finalGesture;
+      const previousGesture = sm.current;
 
       // Step 8: Extra activation frames near edges or low integrity
       const edgePenalty = (edgeProx?.overall ?? 0) > 0.65 ? 2 : 0;
@@ -193,14 +191,15 @@ export class GestureClassifier {
       }
 
       // Step 9: Event emission with edge-aware cooldown
-      const cooldownKey = `${hand.handedness}:${finalGesture}`;
+      const gestureChanged = sm.current !== previousGesture;
+      const cooldownKey = `${hand.handedness}:${sm.current}`;
       const lastFired = this.gestureCooldowns.get(cooldownKey) ?? 0;
       let shouldEmitEvent = false;
 
-      if (sm.current === finalGesture && sm.current !== sm.lastChange) {
+      if (gestureChanged) {
         sm.lastChange = sm.current;
       }
-      if (finalGesture !== 'idle' && gestureChanged && !freezeState?.frozen) {
+      if (sm.current !== 'idle' && gestureChanged && !freezeState?.frozen) {
         const effectiveCooldown = GESTURE.COOLDOWN_MS
           + (integrityScore < 0.6 ? 150 : 0)
           + ((edgeProx?.overall ?? 0) > 0.6 ? 120 : 0)
@@ -265,7 +264,7 @@ export class GestureClassifier {
     sm: { current: GestureType; confidence: number; activationCount: number; deactivationCount: number; stableCount: number; lastChange: GestureType },
     detected: GestureType,
     confidence: number,
-    now: number,
+    _now: number,
     extraFrames = 0,
   ): void {
     if (detected === sm.current) {
@@ -327,17 +326,7 @@ export class GestureClassifier {
     if (freezeState?.frozen) return null;
 
     const o = features.fingerOpenness;
-    const edgeDamping = edgeProx?.dampingFactor ?? 1;
     const integrityScore = integrity?.score ?? 1;
-
-    const minEdgeConf = edgeProx
-      ? Math.min(
-          edgeProx.perEdgeConfidence?.left ?? 1,
-          edgeProx.perEdgeConfidence?.right ?? 1,
-          edgeProx.perEdgeConfidence?.top ?? 1,
-          edgeProx.perEdgeConfidence?.bottom ?? 1,
-        )
-      : 1;
 
     const edgePremium = edgeProx?.overall ?? 0;
 
@@ -412,14 +401,6 @@ export class GestureClassifier {
     }
 
     return Math.max(0.1, Math.min(0.95, base));
-  }
-
-  private isOpenPalm(features: HandFeatures): boolean {
-    return features.fingerOpenness.thumb >= 0.25
-      && features.fingerOpenness.index >= 0.25
-      && features.fingerOpenness.middle >= 0.25
-      && features.fingerOpenness.ring >= 0.25
-      && features.fingerOpenness.pinky >= 0.25;
   }
 
   getOcclusionRecovery(): OcclusionRecovery { return this.occlusionRecovery; }

@@ -3,7 +3,6 @@ import { PALETTE_HEXES } from '../../features/colors/ColorPalette';
 
 export function Toolbar() {
   const showToolbar = useStore((s) => s.showToolbar);
-  const color = useStore((s) => s.color);
   const selectedPaletteIndex = useStore((s) => s.selectedPaletteIndex);
   const selectPaletteIndex = useStore((s) => s.selectPaletteIndex);
 

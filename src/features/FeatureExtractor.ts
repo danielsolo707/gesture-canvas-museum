@@ -1,6 +1,6 @@
 import { HandFeatures, FingerAngles, FingerOpenness, FEATURE_COUNT } from './types';
 import { NormalizedHand } from '../tracking/LandmarkNormalizer';
-import { getLandmark, distance3D, angleBetweenVectors, normalize, dot, vec3Sub, magnitude } from '../utils/math';
+import { getLandmark, distance3D, angleBetweenVectors, normalize, vec3Sub, magnitude } from '../utils/math';
 import { LANDMARK_INDICES as L } from '../core/types';
 
 const FINGER_PAIRS: [number, number][] = [

@@ -1,5 +1,5 @@
-import { EngineState, EngineMode, EngineStats, StrokePoint, HandSnapshot, GestureType, GestureDebugInfo, CursorState, Action, HandIntegrity, EdgeProximityInfo, GestureFreezeState } from './types';
-import { PERFORMANCE, GESTURE, INTERACTION, RENDER, FREEZE, DRAWING, VISIBILITY } from './constants';
+import { EngineState, EngineMode, EngineStats, StrokePoint, HandSnapshot, GestureType, GestureDebugInfo, CursorState, HandIntegrity, EdgeProximityInfo, GestureFreezeState } from './types';
+import { PERFORMANCE, INTERACTION, FREEZE, DRAWING, VISIBILITY } from './constants';
 import { EventBus, globalEventBus } from './EventBus';
 import { GestureActionMapper } from './GestureActionMapper';
 import { WebcamManager } from '../tracking/WebcamManager';
@@ -15,7 +15,7 @@ import { SafeInteractionZoneMapper } from '../tracking/SafeInteractionZoneMapper
 import { ViewportCalibration } from '../tracking/ViewportCalibration';
 import { useStore } from '../store/useStore';
 import { logger } from '../utils/logging';
-import { getLandmark as getLm, distance3D } from '../utils/math';
+import { getLandmark as getLm } from '../utils/math';
 
 export interface EngineConfig {
   canvas: HTMLCanvasElement;
@@ -163,7 +163,6 @@ export class Engine {
     this.gesture.destroy();
     this.drawing.destroy();
     this.scene.destroy();
-    this.bus.removeAll();
     this.freezeController.reset();
     this.setState('uninitialized');
   }
@@ -413,7 +412,7 @@ export class Engine {
 
         for (let i = 0; i < sortedHands.length; i++) {
           const hand = sortedHands[i];
-          let handKey = getHandKey(hand, i);
+          const handKey = getHandKey(hand, i);
           const idxTip = getLandmark(hand.landmarks, 8);
           const point = getDrawingPointFromTip(idxTip, this.config.canvas, this.safeZoneMapper);
           if (!point) continue;
@@ -474,7 +473,7 @@ export class Engine {
           if (gestureType === 'cursor') {
             this.endActiveStroke(handKey);
             if (capabilityLevel === 'full' || capabilityLevel === 'partial_cursor') {
-              this.handleCursorMode(hand, idxTip, now);
+              this.handleCursorMode(idxTip);
             } else {
               this.deactivatePalette();
             }
@@ -516,7 +515,6 @@ export class Engine {
               ? Math.max(0.7, 1 - (absenceMs / FREEZE.SHORT_LOSS_GRACE_MS) * 0.25)
               : Math.max(0.45, 1 - (freezeState.freezeDurationMs / 600) * 0.55);
             const decayed = this.predictiveCursor.getDecayedPosition(decay);
-            const safe = this.safeZoneMapper.map(decayed.x, decayed.y);
             this.cursorState.easedX = decayed.x;
             this.cursorState.easedY = decayed.y;
           }
@@ -751,7 +749,7 @@ export class Engine {
     }
   }
 
-  private handleCursorMode(hand: HandSnapshot, idxTip: [number, number, number] | null, now: number): void {
+  private handleCursorMode(idxTip: [number, number, number] | null): void {
     if (!idxTip) return;
 
     const inActivatorRaw = idxTip[0] <= INTERACTION.PALETTE_ACTIVATOR_X_MAX
@@ -809,13 +807,13 @@ export class Engine {
     const isFrozen = freezeState?.frozen ?? false;
     const atTop = !isFrozen && idxTip !== null && idxTip[1] < INTERACTION.DRAW_STOP_ZONE_Y;
 
-      if (!atTop) {
-        if (!this.activeDrawHands.has(handKey)) {
-          const state = useStore.getState();
-          this.drawing.startStroke(handKey, point, state.color, state.strokeWidth, hand.handedness);
-          this.activeDrawHands.add(handKey);
-          useStore.getState().setIsDrawing(true);
-        } else {
+    if (!atTop) {
+      if (!this.activeDrawHands.has(handKey)) {
+        const state = useStore.getState();
+        this.drawing.startStroke(handKey, point, state.color, state.strokeWidth, hand.handedness);
+        this.activeDrawHands.add(handKey);
+        useStore.getState().setIsDrawing(true);
+      } else {
         const active = this.drawing.getActiveStroke(handKey);
         const last = active?.points[active.points.length - 1];
         if (last) {
@@ -838,7 +836,7 @@ export class Engine {
         } else {
           this.drawing.extendStroke(handKey, point);
         }
-        }
+      }
       if (now - this.lastStrokeUpdate > 16) {
         const active = this.drawing.getActiveStroke(handKey);
         if (active) {

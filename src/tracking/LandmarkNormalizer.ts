@@ -1,5 +1,5 @@
-import { NUM_LANDMARKS, LANDMARKS_FLOAT_SIZE, Handedness } from '../core/types';
-import { getLandmark, distance3D, vec3Sub, normalize, dot } from '../utils/math';
+import { Handedness } from '../core/types';
+import { getLandmark, distance3D, normalize } from '../utils/math';
 
 export interface NormalizedHand {
   landmarks: Float32Array;
@@ -52,7 +52,7 @@ export class LandmarkNormalizer {
 
   private applyMirrorCorrection(
     landmarks: Float32Array,
-    handedness: Handedness,
+    _handedness: Handedness,
   ): Float32Array {
     const result = new Float32Array(landmarks.length);
     for (let i = 0; i < landmarks.length; i += 3) {
@@ -100,7 +100,7 @@ export class LandmarkNormalizer {
 
   private computeRotationMatrix(
     landmarks: Float32Array,
-    handedness: Handedness,
+    _handedness: Handedness,
   ): Float32Array {
     const middleMcp = getLandmark(landmarks, 9);
     const indexMcp = getLandmark(landmarks, 5);

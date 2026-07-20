@@ -84,7 +84,6 @@ export class HandIntegrityValidator {
       eraser: wristVis && finger.thumb && finger.index && finger.middle && finger.ring && finger.pinky && palmIntact,
     };
 
-    const maxGroups = 6;
     let groupScore = 0;
     if (wristVis) groupScore++;
     if (palmIntact) groupScore++;

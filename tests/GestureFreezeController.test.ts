@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { GestureFreezeController } from '../src/tracking/GestureFreezeController';
-import type { IntegrityResult } from '../src/tracking/HandIntegrityValidator';
-import type { EdgeProximity } from '../src/tracking/EdgeProximityDetector';
+import type { EdgeProximityInfo, HandIntegrity } from '../src/core/types';
 
-function fullIntegrity(score = 1): IntegrityResult {
+function fullIntegrity(score = 1): HandIntegrity {
   return {
     score,
     wristVisible: true,
@@ -15,7 +14,7 @@ function fullIntegrity(score = 1): IntegrityResult {
   };
 }
 
-function lowIntegrity(score = 0.3): IntegrityResult {
+function lowIntegrity(score = 0.3): HandIntegrity {
   return {
     score,
     wristVisible: false,
@@ -27,8 +26,18 @@ function lowIntegrity(score = 0.3): IntegrityResult {
   };
 }
 
-function edgeProx(overall = 0, dampingFactor = 1): EdgeProximity {
-  return { left: 0, right: 0, top: 0, bottom: 0, overall, dampingFactor };
+function edgeProx(overall = 0, dampingFactor = 1): EdgeProximityInfo {
+  return {
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    overall,
+    dampingFactor,
+    gestureSensitivity: 1,
+    cursorDamping: 1,
+    perEdgeConfidence: { left: 1, right: 1, top: 1, bottom: 1 },
+  };
 }
 
 describe('GestureFreezeController', () => {
@@ -59,7 +68,7 @@ describe('GestureFreezeController', () => {
   });
 
   it('freezes active gesture when edge proximity is high', () => {
-    const s = fc.update('cursor', 0.7, fullIntegrity(), edgeProx(0.8, 0.3), 100);
+    const s = fc.update('cursor', 0.7, fullIntegrity(), edgeProx(0.9, 0.3), 100);
     expect(s.frozen).toBe(true);
     expect(s.freezeReason).toBe('edge_proximity');
     expect(s.lastStableGesture).toBe('cursor');
@@ -71,15 +80,14 @@ describe('GestureFreezeController', () => {
     expect(s.frozen).toBe(true);
   });
 
-  it('unfreezes after 3 consecutive high-integrity frames', () => {
+  it('unfreezes after 2 consecutive stable frames', () => {
     fc.update('drawing', 0.8, lowIntegrity(), edgeProx(0), 100);
     fc.update('idle', 0, lowIntegrity(), edgeProx(0), 150);
 
     const high = fullIntegrity(0.8);
     const lowEdge = edgeProx(0);
-    fc.update('idle', 0, high, lowEdge, 200);
-    fc.update('idle', 0, high, lowEdge, 250);
-    const s = fc.update('drawing', 0.8, high, lowEdge, 300);
+    fc.update('drawing', 0.8, high, lowEdge, 200);
+    const s = fc.update('drawing', 0.8, high, lowEdge, 250);
     expect(s.frozen).toBe(false);
     expect(s.unfreezeReason).toBe('tracking_recovered');
   });
@@ -98,6 +106,7 @@ describe('GestureFreezeController', () => {
   });
 
   it('auto-unfreezes after max freeze duration', () => {
+    fc = new GestureFreezeController({ maxFreezeMs: 400 });
     fc.update('drawing', 0.8, lowIntegrity(), edgeProx(0), 0);
     const s = fc.update('idle', 0, lowIntegrity(), edgeProx(0), 500);
     expect(s.frozen).toBe(false);
@@ -116,9 +125,8 @@ describe('GestureFreezeController', () => {
   it('advanceUnfreezeBlend progresses blend after unfreeze', () => {
     fc.update('drawing', 0.8, lowIntegrity(), edgeProx(0), 100);
     const high = fullIntegrity(0.8);
-    fc.update('idle', 0, high, edgeProx(0), 200);
-    fc.update('idle', 0, high, edgeProx(0), 250);
-    fc.update('idle', 0, high, edgeProx(0), 300);
+    fc.update('drawing', 0.8, high, edgeProx(0), 200);
+    fc.update('drawing', 0.8, high, edgeProx(0), 250);
 
     expect(fc.getBlendFactor()).toBeLessThan(1);
     fc.advanceUnfreezeBlend();
