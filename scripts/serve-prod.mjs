@@ -32,7 +32,10 @@ export function resolveStaticPath(distDirectory, requestUrl) {
     return { statusCode: 400, message: 'Bad request' };
   }
 
-  const relativePath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  // Treat backslashes like forward slashes so Windows-style traversal (%5c..%5c)
+  // is rejected consistently on both Windows and Linux runners.
+  const normalizedPath = pathname.replace(/\\/g, '/');
+  const relativePath = normalizedPath === '/' ? 'index.html' : normalizedPath.replace(/^\/+/, '');
   const filePath = path.resolve(distDirectory, relativePath);
   const insideDist = filePath === distDirectory || filePath.startsWith(`${distDirectory}${path.sep}`);
 
