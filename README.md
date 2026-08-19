@@ -186,3 +186,7 @@ npm run test            # Run unit tests
 npm run test:watch      # Watch mode for tests
 npm run diagnose:camera # Camera/debug diagnostic
 ```
+
+## License
+
+MIT License. See [LICENSE](LICENSE).
